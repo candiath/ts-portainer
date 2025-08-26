@@ -1,0 +1,39 @@
+version: "3.9"
+
+name: ts-portainer
+
+services:
+  ts-portainer:
+    image: tailscale/tailscale:latest
+    hostname: ts-portainer
+    container_name: ts-portainer
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_HOSTNAME=portainer
+      - TS_EXTRA_ARGS=--advertise-tags=tag:container --reset
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    restart: unless-stopped
+
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: portainer
+    network_mode: service:ts-portainer
+    depends_on:
+      - ts-portainer
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer-data:/data portainer/portainer-ce:lts
+    restart: unless-stopped
+
+volumes:
+  tailscale-state:
+    driver: local
+  portainer-data:
+    driver: local
